@@ -58,7 +58,7 @@ PASS: current vs historical evidence, regression retest, selected scenario, repo
 PASS: actual HTML audit 6 → 0 failures.
 PASS: 390px dashboard layout and keyboard focus smoke check.
 PASS: docs loaded; no uncaught page errors.
-Live remote provider connection and corrected Vercel deployment NOT executed (requires team's credentials/deployment). This is not a comprehensive WCAG audit.
+Historical note: at correction-package time, live remote provider connection had not yet been executed. Superseded by the final verification below. This is not a comprehensive WCAG audit.
 
 Integrated deployment verification (31 Dec 2026, Asia/Dhaka, executed after correction integration):
 - npm ci, npm test: 33 tests, 33 pass, 0 fail (Node 24).
@@ -67,4 +67,10 @@ Integrated deployment verification (31 Dec 2026, Asia/Dhaka, executed after corr
 - Live https://workproof-azure.vercel.app/api/health: {"status":"ok","database":true,"storage":"ephemeral-demo","commit":"6613addcd571b644544201ae018eab77689b86a2"} — deployed commit matches GitHub head at verification time.
 - Live signed-out judge journey: demo workspace opened with temporary-storage warning visible; keyboard-only test 3 PASS / 1 FAIL / 3 BLOCKED; repair optimizer at 6,000 BDT budget found modeled 2,200 BDT plan, 7/7 essential outcomes; no error toasts.
 - Independent audit reported 18 live API checks passed.
-- Persistent Turso storage NOT yet verified: requires team to set TURSO_DATABASE_URL and TURSO_AUTH_TOKEN in Vercel; until then storage is ephemeral-demo.
+- At that time persistent Turso storage was not yet verified (ephemeral-demo). Superseded below.
+
+Final submission verification (31 Dec 2026, Asia/Dhaka):
+Historical independently verified results (not re-executed in this finalization): automated tests 33/33 passed; previous live API checks 18/18 passed; post-Turso live database checks 9/9 passed; workspace isolation passed; production database connectivity verified.
+Newly executed during finalization: npm test 33/33 passed; npm run build passed; npm run docs regenerated public documentation.
+Production: Turso Cloud libSQL (AP South Mumbai) connected via Vercel Production env vars; /api/health reported storage "persistent" with deployed commit matching GitHub head f3a0ef45375f0a4b842c522763bad7977c8a4e1d before this documentation update. Persistence verified through writes/reads across separate API requests; survival across another redeployment not independently verified.
+Modeled demonstration results (synthetic, illustrative): initial 3 PASS / 1 FAIL / 3 BLOCKED; recommended repair BDT 2,200; 4 tasks restored; 7 passing after repair; 7/7 essential outcomes; OR-route 7 PASS / 1 FAIL / 0 BLOCKED; failing HTML 6 failures, corrected HTML 0 within selected checks; regression detection and historical evidence separation verified. Not measured real-factory outcomes and not WCAG certification.
