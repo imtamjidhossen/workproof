@@ -1,4 +1,4 @@
-import {validate,sample,evaluate,options,optimize,applyRepairs,compare,SCENARIOS,defaults} from './engine.js';
+import {validate,sample,alternativeSample,evaluate,options,optimize,applyRepairs,compare,SCENARIOS,defaults} from './engine.js';
 class HttpError extends Error{constructor(status,message){super(message);this.status=status}}
 const now=()=>new Date().toISOString();
 const uid=()=>crypto.randomUUID();
@@ -33,7 +33,7 @@ export function makeHandler(assets){return async function handle(request,env){
  if(p==='/api/session'&&method==='DELETE')return json({active:false},200,{'Set-Cookie':cookie('',request,0)});
  const s=await session(request,db);if(!s)throw new HttpError(401,'Open a demo workspace first.');
  if(p==='/api/workflows'&&method==='GET'){const rows=await all(db,'SELECT id,name,department,description,current_version,created_at,updated_at FROM workflows WHERE session_id=? ORDER BY updated_at DESC',s.id);const rs=await all(db,'SELECT e.workflow_id,e.version,e.scenario,e.results,e.created_at FROM executions e JOIN workflows w ON w.id=e.workflow_id WHERE w.session_id=? ORDER BY e.rowid DESC LIMIT 150',s.id);const regressions=await all(db,'SELECT r.workflow_id,r.baseline,r.target,r.result,r.created_at FROM regressions r JOIN workflows w ON w.id=r.workflow_id WHERE w.session_id=? ORDER BY r.rowid DESC LIMIT 50',s.id);return json({workflows:rows,executions:rs.map(x=>({...x,results:JSON.parse(x.results)})),regressions:regressions.map(x=>({...x,result:JSON.parse(x.result)}))});}
- if(p==='/api/workflows'&&method==='POST'){const b=await body(request);let m=b.model;if(b.demo)m=sample();const id=await createWorkflow(db,s.id,m);return json({id},201);}
+ if(p==='/api/workflows'&&method==='POST'){const b=await body(request);let m=b.model;if(b.demo)m=sample();if(b.alternative)m=alternativeSample();const id=await createWorkflow(db,s.id,m);return json({id},201);}
  const match=p.match(/^\/api\/workflows\/([0-9a-f-]{36})(?:\/([a-z]+)(?:\/(\d+))?)?$/);
  if(!match)throw new HttpError(404,'Endpoint not found.');
  const [,id,action,vraw]=match,w=await owned(db,s.id,id);
@@ -48,7 +48,7 @@ export function makeHandler(assets){return async function handle(request,env){
  let plan;try{plan=applyRepairs(m,sc,b.ids)}catch(e){throw new HttpError(422,e.message)}
  const comparison=compare(m,plan.model,sc);if(action==='simulate')return json({plan,comparison});
  if(b.baseVersion!==w.current_version)throw new HttpError(409,'Workflow changed; run simulation again.');if(!plan.chosen.length)throw new HttpError(422,'Choose at least one repair.');if(plan.result.stats.essentialPass<plan.result.stats.essentialTotal)throw new HttpError(422,'Modeled plan leaves essential outcomes unresolved. Review constraints before applying.');
- return json({version:await saveVersion(db,w,plan.model,w.current_version,'Modeled repair: '+plan.chosen.map(x=>x.name).join(', ')),comparison});}
+ plan.model.lastRepair={scenario:sc,fromVersion:w.current_version,names:plan.chosen.map(o=>o.name),cost:plan.cost,hours:plan.hours,restored:comparison.restored,changes:plan.chosen.flatMap(o=>o.changes),reviewRequired:true};return json({version:await saveVersion(db,w,plan.model,w.current_version,'Modeled repair: '+plan.chosen.map(x=>x.name).join(', ')),comparison});}
  if(action==='regression'&&method==='POST'){const b=await body(request),sc=scenario(b.scenario),old=await version(db,w,ensureInteger(b.baseline)),newV=await version(db,w,b.target===undefined?w.current_version:ensureInteger(b.target));if(old.version>=newV.version)throw new HttpError(422,'Baseline must be earlier than target.');const result=compare(old.model,newV.model,sc),rid=uid();const count=await first(db,'SELECT COUNT(*) AS n FROM regressions WHERE workflow_id=?',id);if(count.n>=100)throw new HttpError(409,'Demo regression history limit reached.');await run(db,'INSERT INTO regressions(id,workflow_id,baseline,target,scenario,result,created_at) VALUES(?,?,?,?,?,?,?)',rid,id,old.version,newV.version,sc,JSON.stringify(result),now());return json({id:rid,result});}
  throw new HttpError(404,'Endpoint not found.');
  }catch(e){if(e instanceof HttpError)return json({error:e.message},e.status);return json({error:'Unexpected server error. Check database setup and retry.'},500)}
