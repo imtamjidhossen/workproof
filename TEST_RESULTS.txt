@@ -59,3 +59,12 @@ PASS: actual HTML audit 6 → 0 failures.
 PASS: 390px dashboard layout and keyboard focus smoke check.
 PASS: docs loaded; no uncaught page errors.
 Live remote provider connection and corrected Vercel deployment NOT executed (requires team's credentials/deployment). This is not a comprehensive WCAG audit.
+
+Integrated deployment verification (31 Dec 2026, Asia/Dhaka, executed after correction integration):
+- npm ci, npm test: 33 tests, 33 pass, 0 fail (Node 24).
+- npm run build: Worker bundle generated. npm run docs: public docs regenerated.
+- Pushed to github.com/imtamjidhossen/workproof as commit 6613addcd571b644544201ae018eab77689b86a2 on existing history.
+- Live https://workproof-azure.vercel.app/api/health: {"status":"ok","database":true,"storage":"ephemeral-demo","commit":"6613addcd571b644544201ae018eab77689b86a2"} — deployed commit matches GitHub head at verification time.
+- Live signed-out judge journey: demo workspace opened with temporary-storage warning visible; keyboard-only test 3 PASS / 1 FAIL / 3 BLOCKED; repair optimizer at 6,000 BDT budget found modeled 2,200 BDT plan, 7/7 essential outcomes; no error toasts.
+- Independent audit reported 18 live API checks passed.
+- Persistent Turso storage NOT yet verified: requires team to set TURSO_DATABASE_URL and TURSO_AUTH_TOKEN in Vercel; until then storage is ephemeral-demo.
