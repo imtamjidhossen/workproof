@@ -1,39 +1,61 @@
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
 
-> workproof@1.1.0 test
+> workproof@1.2.0 test
 > node --test tests/*.test.mjs
 
-✔ integrated REST + relational database: isolation, test, optimize, simulation, version, regression, persistence and CRUD (178.168823ms)
-✔ parse CSS colors and alpha accurately (2.986226ms)
-✔ black and white produce 21:1 contrast, identical colors produce 1:1 (0.705374ms)
-✔ alpha compositing over opaque background is correct (1.573084ms)
-✔ large text threshold applies only at appropriate font size and weight (0.257278ms)
-✔ gray text is measured differently for normal and large text (0.741098ms)
-✔ empty document records missing language/title and manual review without invented pass (1.8093ms)
-✔ element limits reject oversized audits (0.877074ms)
-✔ all accessible declared tasks pass (4.313951ms)
-✔ mouse-only interaction fails while independent upstream tasks pass (1.471951ms)
-✔ failure propagates across AND chain, independent task remains pass (6.065415ms)
-✔ accessible OR alternative prevents downstream blocking (2.031226ms)
-✔ all OR paths fail => blocked (1.425261ms)
-✔ AND group needs both prerequisites (0.84159ms)
-✔ keyboard trap direct failure (2.704181ms)
-✔ incorrect focus order failure (4.912894ms)
-✔ unknown evidence does not pass (3.606332ms)
-✔ optimizer finds lower-cost viable alternative, restores tasks and preserves outcomes (13.412522ms)
-✔ no feasible repair within budget (1.620957ms)
-✔ incompatible repairs rejected (0.955922ms)
-✔ repair plus new focus issue is detected (1.261804ms)
-✔ new mouse-only update results in regression (10.052991ms)
-✔ removed task and removed test are explicitly reported (0.790193ms)
-✔ unknown conditional path is review, active condition passes, closed path blocked (2.675968ms)
-✔ unseeded cycle remains review; seeded OR loop becomes reachable (0.346664ms)
-✔ mobility unknown requires review, not categorical physical failure (0.289367ms)
-✔ missing dependency rejected (0.275376ms)
-ℹ tests 27
+✔ integrated REST + relational database: isolation, test, optimize, simulation, version, regression, persistence and CRUD (723.022065ms)
+✔ parse CSS colors and alpha accurately (44.595053ms)
+✔ black and white produce 21:1 contrast, identical colors produce 1:1 (1.413463ms)
+✔ alpha compositing over opaque background is correct (0.691013ms)
+✔ large text threshold applies only at appropriate font size and weight (0.260122ms)
+✔ gray text is measured differently for normal and large text (0.556049ms)
+✔ empty document records missing language/title and manual review without invented pass (1.783582ms)
+✔ element limits reject oversized audits (1.210126ms)
+✔ all accessible declared tasks pass (90.305558ms)
+✔ mouse-only interaction fails while independent upstream tasks pass (32.999596ms)
+✔ failure propagates across AND chain, independent task remains pass (32.050261ms)
+✔ accessible OR alternative prevents downstream blocking (1.420013ms)
+✔ all OR paths fail => blocked (0.517942ms)
+✔ AND group needs both prerequisites (0.503961ms)
+✔ keyboard trap direct failure (1.42468ms)
+✔ incorrect focus order failure (0.955182ms)
+✔ unknown evidence does not pass (1.4576ms)
+✔ optimizer finds lower-cost viable alternative, restores tasks and preserves outcomes (7.303872ms)
+✔ no feasible repair within budget (0.91419ms)
+✔ incompatible repairs rejected (0.800077ms)
+✔ repair plus new focus issue is detected (0.724784ms)
+✔ new mouse-only update results in regression (1.478431ms)
+✔ removed task and removed test are explicitly reported (0.579305ms)
+✔ unknown conditional path is review, active condition passes, closed path blocked (0.565593ms)
+✔ unseeded cycle remains review; seeded OR loop becomes reachable (0.28488ms)
+✔ mobility unknown requires review, not categorical physical failure (0.276548ms)
+✔ missing dependency rejected (0.252141ms)
+✔ storage selection does not silently downgrade an incomplete remote configuration (4.533371ms)
+✔ libSQL SDK adapter with separate client instances: migrations, transactions, durable file and API isolation (131.880171ms)
+✔ remote initialization failure is reported without creating a local fallback (4.764119ms)
+✔ Vercel entrypoint serves assets, rewrites API routes, exposes temporary storage and commits, and reports invalid remote config (206.348518ms)
+✔ historical PASS never represents current version or another scenario (2.035792ms)
+✔ current standalone test preferred and baseline-specific regression selected (0.389368ms)
+ℹ tests 33
 ℹ suites 0
-ℹ pass 27
+ℹ pass 33
 ℹ fail 0
 ℹ cancelled 0
 ℹ skipped 0
 ℹ todo 0
-ℹ duration_ms 636.495705
+ℹ duration_ms 1348.641251
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> workproof@1.2.0 build
+> node scripts/build.mjs
+
+WorkProof Worker bundle generated.
+
+Headless Chromium browser smoke (local Node instance, disposable SQLite, Playwright and @sparticuz/chromium; executed independently of npm test):
+PASS: slow request locks workflow, scenario and navigation; original test reported.
+PASS: zero-budget reject, optimize, simulate, apply and retest.
+PASS: current vs historical evidence, regression retest, selected scenario, report retest and reload.
+PASS: actual HTML audit 6 → 0 failures.
+PASS: 390px dashboard layout and keyboard focus smoke check.
+PASS: docs loaded; no uncaught page errors.
+Live remote provider connection and corrected Vercel deployment NOT executed (requires team's credentials/deployment). This is not a comprehensive WCAG audit.

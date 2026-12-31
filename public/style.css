@@ -80,7 +80,7 @@ input[type=checkbox]{width:20px;height:20px}
 dialog .checks .field{font-size:14px}
 #toast{font-size:15px;line-height:1.5;pointer-events:none}
 .is-busy .main{cursor:progress}
-.is-busy .topbar::after{content:"Working…";font-size:13px;color:#315c74}
+
 .footer{font-size:13px}
 .landing{background:linear-gradient(145deg,#e6f3f8,#f5f8fc 65%);}
 .landgrid h1 em{color:#116e68}
@@ -108,3 +108,5 @@ input[type=checkbox]{width:24px;height:24px}
 #audit-summary-title:focus{outline:none}
 .mobile-exit{display:none}
 @media(max-width:700px){.topright .avatar{display:none}.mobile-exit{display:inline-flex;min-height:40px;font-size:13px}}
+/* Explicit request progress, separate from the busy region for announcement. */
+#request-status:not([hidden]){position:fixed;z-index:99;right:1rem;bottom:1rem;max-width:calc(100% - 2rem);background:#183b50;color:#fff;border:2px solid #fff;padding:.75rem 1rem;border-radius:.6rem;box-shadow:0 4px 18px #0004}

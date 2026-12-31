@@ -23,14 +23,15 @@ function ensureInteger(n){if(!Number.isInteger(n)||n<1)throw new HttpError(422,'
 export function makeHandler(assets){return async function handle(request,env){
  const url=new URL(request.url),p=url.pathname,method=request.method;try{
  if(!p.startsWith('/api/')){if(!['GET','HEAD'].includes(method))return new Response('Method not allowed',{status:405});const path=p==='/docs'||p==='/docs/'?'/docs.html':p==='/'?'/index.html':p;const asset=assets[path];if(!asset)return new Response('Not found',{status:404});return new Response(method==='HEAD'?null:asset.body,{headers:{...secureHeaders,'Content-Type':asset.type,'Cache-Control':'no-cache'}});}
+ const storage=env.STORAGE_MODE||'persistent';
  const db=env.DB;if(!db)throw new HttpError(503,'Database binding unavailable.');
  if(!['GET','HEAD'].includes(method)&&request.headers.has('Origin')&&request.headers.get('Origin')!==url.origin)throw new HttpError(403,'Cross-origin request denied.');
- if(p==='/api/health'&&method==='GET')return json({status:'ok',database:!!await first(db,'SELECT 1 AS ok')});
- if(p==='/api/session'&&method==='POST'){const existing=await session(request,db);if(existing)return json({active:true});const token=uid()+uid().slice(0,37); // two random UUIDs (72 chars plus separator below)
+ if(p==='/api/health'&&method==='GET')return json({status:'ok',database:!!await first(db,'SELECT 1 AS ok'),storage,commit:env.BUILD_COMMIT||null});
+ if(p==='/api/session'&&method==='POST'){const existing=await session(request,db);if(existing)return json({active:true,storage});const token=uid()+uid().slice(0,37); // two random UUIDs (72 chars plus separator below)
  const finalToken=token.slice(0,36)+'-'+token.slice(36);
- const id=await digest(finalToken),ts=now();await run(db,'INSERT INTO sessions(id,created_at,updated_at) VALUES(?,?,?)',id,ts,ts);await createWorkflow(db,id,sample(),'Synthetic demo workflow');return json({active:true},201,{'Set-Cookie':cookie(finalToken,request)});}
- if(p==='/api/session'&&method==='GET')return json({active:!!await session(request,db)});
- if(p==='/api/session'&&method==='DELETE')return json({active:false},200,{'Set-Cookie':cookie('',request,0)});
+ const id=await digest(finalToken),ts=now();await run(db,'INSERT INTO sessions(id,created_at,updated_at) VALUES(?,?,?)',id,ts,ts);await createWorkflow(db,id,sample(),'Synthetic demo workflow');return json({active:true,storage},201,{'Set-Cookie':cookie(finalToken,request)});}
+ if(p==='/api/session'&&method==='GET')return json({active:!!await session(request,db),storage});
+ if(p==='/api/session'&&method==='DELETE')return json({active:false,storage},200,{'Set-Cookie':cookie('',request,0)});
  const s=await session(request,db);if(!s)throw new HttpError(401,'Open a demo workspace first.');
  if(p==='/api/workflows'&&method==='GET'){const rows=await all(db,'SELECT id,name,department,description,current_version,created_at,updated_at FROM workflows WHERE session_id=? ORDER BY updated_at DESC',s.id);const rs=await all(db,'SELECT e.workflow_id,e.version,e.scenario,e.results,e.created_at FROM executions e JOIN workflows w ON w.id=e.workflow_id WHERE w.session_id=? ORDER BY e.rowid DESC LIMIT 150',s.id);const regressions=await all(db,'SELECT r.workflow_id,r.baseline,r.target,r.result,r.created_at FROM regressions r JOIN workflows w ON w.id=r.workflow_id WHERE w.session_id=? ORDER BY r.rowid DESC LIMIT 50',s.id);return json({workflows:rows,executions:rs.map(x=>({...x,results:JSON.parse(x.results)})),regressions:regressions.map(x=>({...x,result:JSON.parse(x.result)}))});}
  if(p==='/api/workflows'&&method==='POST'){const b=await body(request);let m=b.model;if(b.demo)m=sample();if(b.alternative)m=alternativeSample();if(m&&typeof m==='object')delete m.lastRepair;const id=await createWorkflow(db,s.id,m);return json({id},201);}
@@ -44,6 +45,7 @@ export function makeHandler(assets){return async function handle(request,env){
  if(action==='duplicate'&&method==='POST'){const v=await version(db,w);v.model.name=(v.model.name+' (copy)').slice(0,120);return json({id:await createWorkflow(db,s.id,v.model,'Duplicated workflow')},201);}
  if(action==='test'&&method==='POST'){const b=await body(request),sc=scenario(b.scenario),v=await version(db,w,b.version===undefined?w.current_version:ensureInteger(b.version));const result=evaluate(v.model,sc),eid=uid(),ts=now();result.results=result.results.map(t=>({...t,checks:t.checks.map((c,i)=>({...c,testId:eid+':'+t.id+':'+i,workflowId:id,taskId:t.id,scenario:sc,version:v.version}))}));const count=await first(db,'SELECT COUNT(*) AS n FROM executions WHERE workflow_id=?',id);if(count.n>=200)throw new HttpError(409,'Demo test history limit reached.');await run(db,'INSERT INTO executions(id,workflow_id,version,scenario,results,created_at) VALUES(?,?,?,?,?,?)',eid,id,v.version,sc,JSON.stringify(result),ts);return json({id:eid,version:v.version,result},201);}
  if(['optimize','simulate','apply'].includes(action)&&method==='POST'){const b=await body(request),sc=scenario(b.scenario),v=await version(db,w),m=v.model;
+ if(b.baseVersion!==undefined&&b.baseVersion!==w.current_version)throw new HttpError(409,'Workflow changed; refresh before evaluating repairs.');
  if(action==='optimize'){try{return json(optimize(m,sc,b.budget??100000))}catch(e){throw new HttpError(422,e.message)}}
  let plan;try{plan=applyRepairs(m,sc,b.ids)}catch(e){throw new HttpError(422,e.message)}
  const comparison=compare(m,plan.model,sc);if(action==='simulate')return json({plan,comparison});
