@@ -9,7 +9,7 @@ const first=(db,q,...args)=>prep(db,q,...args).first();
 const all=async(db,q,...args)=>(await prep(db,q,...args).all()).results;
 const run=(db,q,...args)=>prep(db,q,...args).run();
 async function digest(value){return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(value))),b=>b.toString(16).padStart(2,'0')).join('')}
-async function session(request,db){const token=request.headers.get('Cookie')?.split(';').map(s=>s.trim()).find(s=>s.startsWith('wp_session='))?.slice(11);if(!token||!(/^[0-9a-f-]{73}$/.test(token)))return null;return first(db,'SELECT id FROM sessions WHERE id=?',await digest(token))}
+async function session(request,db){const token=request.headers.get('Cookie')?.split(';').map(s=>s.trim()).find(s=>s.startsWith('wp_session='))?.slice(11);if(!token||!(/^[0-9a-f-]{73}$/.test(token)))return null;return first(db,'SELECT id FROM sessions WHERE id=? AND created_at>=?',await digest(token),new Date(Date.now()-604800000).toISOString())}
 function cookie(token,request,maxAge=604800){return 'wp_session='+token+'; HttpOnly; SameSite=Strict; Path=/; Max-Age='+maxAge+(new URL(request.url).protocol==='https:'?'; Secure':'')}
 async function body(request){if(!request.headers.get('Content-Type')?.includes('application/json'))throw new HttpError(415,'Expected application/json');const raw=await request.text();if(raw.length>180000)throw new HttpError(413,'Request too large.');try{const data=JSON.parse(raw);if(!data||typeof data!=='object'||Array.isArray(data))throw Error();return data}catch{throw new HttpError(400,'Invalid JSON body.');}}
 function checked(m){try{return validate(m)}catch(e){throw new HttpError(422,e.message)}}
@@ -33,12 +33,12 @@ export function makeHandler(assets){return async function handle(request,env){
  if(p==='/api/session'&&method==='DELETE')return json({active:false},200,{'Set-Cookie':cookie('',request,0)});
  const s=await session(request,db);if(!s)throw new HttpError(401,'Open a demo workspace first.');
  if(p==='/api/workflows'&&method==='GET'){const rows=await all(db,'SELECT id,name,department,description,current_version,created_at,updated_at FROM workflows WHERE session_id=? ORDER BY updated_at DESC',s.id);const rs=await all(db,'SELECT e.workflow_id,e.version,e.scenario,e.results,e.created_at FROM executions e JOIN workflows w ON w.id=e.workflow_id WHERE w.session_id=? ORDER BY e.rowid DESC LIMIT 150',s.id);const regressions=await all(db,'SELECT r.workflow_id,r.baseline,r.target,r.result,r.created_at FROM regressions r JOIN workflows w ON w.id=r.workflow_id WHERE w.session_id=? ORDER BY r.rowid DESC LIMIT 50',s.id);return json({workflows:rows,executions:rs.map(x=>({...x,results:JSON.parse(x.results)})),regressions:regressions.map(x=>({...x,result:JSON.parse(x.result)}))});}
- if(p==='/api/workflows'&&method==='POST'){const b=await body(request);let m=b.model;if(b.demo)m=sample();if(b.alternative)m=alternativeSample();const id=await createWorkflow(db,s.id,m);return json({id},201);}
+ if(p==='/api/workflows'&&method==='POST'){const b=await body(request);let m=b.model;if(b.demo)m=sample();if(b.alternative)m=alternativeSample();if(m&&typeof m==='object')delete m.lastRepair;const id=await createWorkflow(db,s.id,m);return json({id},201);}
  const match=p.match(/^\/api\/workflows\/([0-9a-f-]{36})(?:\/([a-z]+)(?:\/(\d+))?)?$/);
  if(!match)throw new HttpError(404,'Endpoint not found.');
  const [,id,action,vraw]=match,w=await owned(db,s.id,id);
  if(!action&&method==='GET')return json(await detail(db,w));
- if(!action&&method==='PUT'){const b=await body(request);return json({version:await saveVersion(db,w,b.model,ensureInteger(b.baseVersion),b.note)});}
+ if(!action&&method==='PUT'){const b=await body(request);if(b.model&&typeof b.model==='object'){delete b.model.lastRepair;const prior=(await version(db,w)).model.lastRepair;if(prior)b.model.lastRepair=prior;}return json({version:await saveVersion(db,w,b.model,ensureInteger(b.baseVersion),b.note)});}
  if(!action&&method==='DELETE'){await db.batch([prep(db,'DELETE FROM regressions WHERE workflow_id=?',id),prep(db,'DELETE FROM executions WHERE workflow_id=?',id),prep(db,'DELETE FROM versions WHERE workflow_id=?',id),prep(db,'DELETE FROM workflows WHERE id=? AND session_id=?',id,s.id)]);return json({deleted:true});}
  if(action==='version'&&method==='GET')return json(await version(db,w,ensureInteger(Number(vraw))));
  if(action==='duplicate'&&method==='POST'){const v=await version(db,w);v.model.name=(v.model.name+' (copy)').slice(0,120);return json({id:await createWorkflow(db,s.id,v.model,'Duplicated workflow')},201);}
